@@ -3,7 +3,7 @@ const fs = require('fs');
 const path = require('path');
 
 const PORT = 8080;
-const apkPath = 'D:/Vj 3d Works/VJ-3D-WORKS.apk';
+const apkPath = path.join(__dirname, 'VJ-3D-WORKS.apk');
 
 const server = http.createServer((req, res) => {
     if (req.url === '/VJ-3D-WORKS.apk' || req.url === '/download') {

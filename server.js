@@ -83,8 +83,9 @@ const server = http.createServer((req, res) => {
     }
 
     let filePath = path.join(ROOT_DIR, reqUrl);
+    const relPath = path.relative(ROOT_DIR, filePath);
 
-    if (!filePath.startsWith(ROOT_DIR)) {
+    if (relPath.startsWith('..') || path.isAbsolute(relPath)) {
         res.writeHead(403, { 'Content-Type': 'text/plain' });
         return res.end('Forbidden');
     }

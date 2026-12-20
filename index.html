@@ -1671,7 +1671,7 @@
                 const cost = calcCost(p);
                 const attachHtml = (p.attachments || []).map((a, ai) => `
       <div class="attach-row">
-        <input style="flex:2" type="text" placeholder="Item name" value="${a.name}" oninput="updateAttachment(${p.id},${ai},'name',this.value)">
+        <input style="flex:2" type="text" placeholder="Item name" value="${escapeHTML(a.name)}" oninput="updateAttachment(${p.id},${ai},'name',this.value)">
         <input style="flex:1" type="number" placeholder="Price ₹" value="${a.price || ''}" oninput="updateAttachment(${p.id},${ai},'price',this.value)">
         <input style="width:60px" type="number" placeholder="Qty" value="${a.qty || 1}" oninput="updateAttachment(${p.id},${ai},'qty',this.value)">
         <button class="remove-btn" onclick="removeAttachment(${p.id},${ai})">✕</button>
@@ -1684,7 +1684,7 @@
         <div class="product-title"><div class="product-num">${idx + 1}</div>ITEM ${idx + 1}</div>
         ${products.length > 1 ? `<button class="remove-btn" onclick="removeProduct(${p.id})">✕ Remove</button>` : ''}
       </div>
-      <div class="product-name-field"><input class="input" type="text" placeholder="Product / Part Name..." value="${p.name}" oninput="updateField(${p.id},'name',this.value)"></div>
+      <div class="product-name-field"><input class="input" type="text" placeholder="Product / Part Name..." value="${escapeHTML(p.name)}" oninput="updateField(${p.id},'name',this.value)"></div>
       <div class="product-body">
         <div class="field"><label class="field-label">Material</label>
           <select class="select" onchange="updateField(${p.id},'material',this.value)">
@@ -1803,6 +1803,11 @@
             const poNo = escapeHTML(document.getElementById('dg-po-no').value);
             const poDate = escapeHTML(document.getElementById('dg-po-date').value);
             const terms = document.getElementById('dg-terms')?.value || '';
+            const compName = escapeHTML(companyDetails.name || 'VJ-3D-WORKS');
+            const compAddr = escapeHTML(companyDetails.address || '');
+            const compMob = escapeHTML(companyDetails.mobile || '');
+            const compEmail = escapeHTML(companyDetails.email || '');
+            const compGst = escapeHTML(companyDetails.gstin || '');
 
             // Advance & Payment details
             const advance = parseFloat(document.getElementById('advance-input')?.value) || 0;
@@ -1827,12 +1832,13 @@
             let srNo = 0;
             const prodRows = products.map((p, i) => {
                 srNo++;
+                const prodOnlyCost = calcBasePerUnit(p) * (p.qty || 1) * (1 + ((p.gst || 0) / 100));
                 return `<tr>
       <td style="text-align:center">${srNo}</td>
-      <td>${escapeHTML(p.name) || 'Product ' + (i + 1)} (${p.material ? p.material.toUpperCase() : 'PLA'})</td>
+      <td>${escapeHTML(p.name) || 'Product ' + (i + 1)} (${escapeHTML(p.material ? p.material.toUpperCase() : 'PLA')})</td>
       <td style="text-align:center">${p.qty || 1}</td>
       <td style="text-align:center">${p.gst ? p.gst + '%' : '—'}</td>
-      <td style="text-align:right">₹${fmt(calcCost(p))}</td>
+      <td style="text-align:right">₹${fmt(prodOnlyCost)}</td>
     </tr>`;
             }).join('');
 
@@ -1852,7 +1858,7 @@
 
             const termsLines = terms.split('\n').filter(Boolean).map(t => `<li>${escapeHTML(t.replace(/^[•\-]\s*/, ''))}</li>`).join('');
 
-            return `<!DOCTYPE html><html><head><meta charset="UTF-8"><title>INVOICE ${docNo} - ${companyDetails.name}</title>
+            return `<!DOCTYPE html><html><head><meta charset="UTF-8"><title>INVOICE ${docNo} - ${compName}</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 body{font-family:'Inter',Arial,Helvetica,sans-serif;background:#fff;color:#2c2618;font-size:13px;line-height:1.5}
@@ -1917,11 +1923,11 @@ tbody td{padding:10px 12px;color:#333}
 <div class="page">
   <div class="doc-header">
     <div class="company-block">
-      <div class="logo-box"><img class="logo-img" src="${currentLogoBase64}" alt="${companyDetails.name}"></div>
+      <div class="logo-box"><img class="logo-img" src="${currentLogoBase64}" alt="${compName}"></div>
       <div>
-        <div class="company-name">${companyDetails.name}</div>
-        <div class="company-tagline">${companyDetails.address}</div>
-        <div class="company-contact">${companyDetails.mobile} | ${companyDetails.email}${companyDetails.gstin ? ' | GSTIN: ' + companyDetails.gstin : ''}</div>
+        <div class="company-name">${compName}</div>
+        <div class="company-tagline">${compAddr}</div>
+        <div class="company-contact">${compMob} | ${compEmail}${compGst ? ' | GSTIN: ' + compGst : ''}</div>
       </div>
     </div>
     <div class="doc-meta">
@@ -1955,6 +1961,7 @@ tbody td{padding:10px 12px;color:#333}
     <tbody>
       ${prodRows}
       ${attachRows}
+      ${labour > 0 ? `<tr style="background:#f8fafc;"><td colspan="4" style="text-align:right;font-weight:600;color:#475569">Labour / Design Charge</td><td style="text-align:right">₹${fmt(labour)}</td></tr>` : ''}
       ${discount > 0 ? `<tr style="color:#b8860b;"><td colspan="4" style="text-align:right;font-style:italic">Discount (${discPct.toFixed(1)}%)</td><td style="text-align:right">-₹${fmt(discount)}</td></tr>` : ''}
     </tbody>
   </table>
@@ -2017,12 +2024,12 @@ tbody td{padding:10px 12px;color:#333}
   <div class="sign-stamp-row">
     <div class="sign-block"><div class="sign-line">Customer Signature</div></div>
     <div class="stamp-box">Stamp</div>
-    <div class="sign-block"><div class="sign-line">Authorized Signature<br>${companyDetails.name}</div></div>
+    <div class="sign-block"><div class="sign-line">Authorized Signature<br>${compName}</div></div>
   </div>
 
   <div class="doc-footer">
-    <img class="footer-logo" src="${currentLogoBase64}" alt="${companyDetails.name}">
-    <div class="footer-note">Thank you for choosing ${companyDetails.name}!<br>Generated on ${dateStr}</div>
+    <img class="footer-logo" src="${currentLogoBase64}" alt="${compName}">
+    <div class="footer-note">Thank you for choosing ${compName}!<br>Generated on ${dateStr}</div>
   </div>
 </div>
 </body></html>`;
@@ -2068,9 +2075,12 @@ tbody td{padding:10px 12px;color:#333}
                 window.AndroidBridge.shareText('VJ-3D-WORKS Invoice #' + docNo, text);
             } else if (navigator.share) {
                 navigator.share({ title: 'VJ-3D-WORKS Invoice #' + docNo, text }).catch(() => {});
+            } else if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(text)
+                    .then(() => showToast('Invoice summary copied to clipboard!'))
+                    .catch(() => showToast('Unable to copy automatically. Please copy manually.'));
             } else {
-                navigator.clipboard.writeText(text);
-                showToast('Invoice summary copied to clipboard!');
+                showToast('Sharing is not supported on this browser.');
             }
         }
 
@@ -2152,14 +2162,18 @@ tbody td{padding:10px 12px;color:#333}
             document.getElementById('statTotalOrders').textContent = filtered.length;
             document.getElementById('statTotalRevenue').textContent = `₹${fmt(filtered.reduce((s, o) => s + (o.total || 0), 0))}`;
             document.getElementById('statTodayOrders').textContent = filtered.filter(o => o.date === todayDMY()).length;
-            document.getElementById('statPendingOrders').textContent = filtered.filter(o => (o.paymentStatus || '').toLowerCase() === 'pending').length;
+            document.getElementById('statPendingOrders').textContent = filtered.filter(o => {
+                const ps = (o.paymentStatus || '').toLowerCase();
+                const bal = o.balanceDue !== undefined ? o.balanceDue : ((o.total || 0) - (o.advance || 0));
+                return ps === 'pending' || ps === 'unpaid' || (bal > 0 && ps !== 'paid');
+            }).length;
             document.getElementById('statInProduction').textContent = filtered.filter(o => (o.status || '').toLowerCase() === 'in production').length;
             document.getElementById('statCompleted').textContent = filtered.filter(o => (o.status || '').toLowerCase() === 'completed').length;
 
             const container = document.getElementById('ordersContainer');
             if (filtered.length === 0) {
                 container.innerHTML = '<div class="card" style="text-align:center;color:var(--text-muted);padding:30px;">No orders found.</div>';
-                renderCharts();
+                renderCharts(filtered);
                 return;
             }
 
@@ -2167,7 +2181,7 @@ tbody td{padding:10px 12px;color:#333}
     <th>Invoice No.</th><th>Date</th><th>Client</th><th>Product(s)</th><th>Qty</th><th>Amount</th><th>Payment</th><th>Status</th><th style="text-align:center;">Action</th>
   </tr></thead><tbody>`;
             filtered.slice().reverse().forEach(o => {
-                const safeId = (o.id || o.billNo || '').replace(/'/g, "\\'");
+                const safeId = escapeHTML(String(o.id || o.billNo || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'"));
                 html += `<tr>
       <td><strong>${escapeHTML(o.billNo) || '—'}</strong></td>
       <td>${escapeHTML(o.date) || '—'}</td>
@@ -2188,30 +2202,75 @@ tbody td{padding:10px 12px;color:#333}
             });
             html += '</tbody></table></div>';
             container.innerHTML = html;
-            renderCharts();
+            renderCharts(filtered);
         }
 
-        function renderCharts() {
+        function parseDMY(str) {
+            if (!str || typeof str !== 'string') return 0;
+            const parts = str.split('/');
+            if (parts.length !== 3) return 0;
+            const d = parseInt(parts[0], 10);
+            const m = parseInt(parts[1], 10);
+            const y = parseInt(parts[2], 10);
+            if (!d || !m || !y) return 0;
+            return new Date(y, m - 1, d).getTime();
+        }
+
+        function renderCharts(list = ordersCache) {
             if (typeof Chart === "undefined") return;
             const ctxDaily = document.getElementById('dailyRevenueChart').getContext('2d');
             const ctxCount = document.getElementById('orderCountChart').getContext('2d');
             const dateMap = {};
-            ordersCache.forEach(o => { dateMap[o.date] = (dateMap[o.date] || 0) + (o.total || 0); });
-            const labels = Object.keys(dateMap).sort();
-            const dataVals = labels.map(l => dateMap[l]);
+            const countMap = {};
+            (list || []).forEach(o => {
+                const key = o.date || 'Unknown';
+                dateMap[key] = (dateMap[key] || 0) + (o.total || 0);
+                countMap[key] = (countMap[key] || 0) + 1;
+            });
+            const labels = Object.keys(dateMap).sort((a, b) => {
+                const ta = parseDMY(a);
+                const tb = parseDMY(b);
+                if (ta && tb) return ta - tb;
+                return a.localeCompare(b);
+            });
+            const revenueVals = labels.map(l => dateMap[l]);
+            const countVals = labels.map(l => countMap[l]);
             if (dailyChart) dailyChart.destroy();
             if (countChart) countChart.destroy();
-            dailyChart = new Chart(ctxDaily, { type: 'line', data: { labels, datasets: [{ label: 'Revenue', data: dataVals, borderColor: '#c0392b', backgroundColor: 'rgba(192,57,43,.08)', fill: true }] }, options: { responsive: true, plugins: { legend: { display: false } } } });
-            countChart = new Chart(ctxCount, { type: 'bar', data: { labels, datasets: [{ label: 'Orders', data: labels.map(() => 1), backgroundColor: '#b8860b' }] }, options: { responsive: true, plugins: { legend: { display: false } } } });
+            dailyChart = new Chart(ctxDaily, {
+                type: 'line',
+                data: { labels, datasets: [{ label: 'Revenue (₹)', data: revenueVals, borderColor: '#c0392b', backgroundColor: 'rgba(192,57,43,.08)', fill: true }] },
+                options: { responsive: true, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true } } }
+            });
+            countChart = new Chart(ctxCount, {
+                type: 'bar',
+                data: { labels, datasets: [{ label: 'Orders', data: countVals, backgroundColor: '#b8860b' }] },
+                options: { responsive: true, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { precision: 0 } } } }
+            });
+        }
+
+        function csvCell(v) {
+            return `"${String(v ?? '').replace(/"/g, '""').replace(/\r?\n/g, ' ')}"`;
         }
 
         function exportCSV() {
             if (ordersCache.length === 0) { showToast('No data to export!'); return; }
             let csv = 'Invoice No,Date,Client,Product,Qty,Total Amount,Advance Paid,Balance Due,Payment Status,Order Status\n';
-            ordersCache.forEach(o => { 
+            ordersCache.forEach(o => {
                 const adv = o.advance || 0;
-                const bal = o.balanceDue !== undefined ? o.balanceDue : (o.total - adv);
-                csv += `"${o.billNo}","${o.date}","${o.customer}","${o.products}",${o.quantity},${o.total},${adv},${bal},"${o.paymentStatus}","${o.status}"\n`; 
+                const bal = o.balanceDue !== undefined ? o.balanceDue : ((o.total || 0) - adv);
+                csv += [
+                    csvCell(o.billNo),
+                    csvCell(o.date),
+                    csvCell(o.customer),
+                    csvCell(o.products),
+                    o.quantity || 0,
+                    o.total || 0,
+                    adv,
+                    bal,
+                    csvCell(o.paymentStatus),
+                    csvCell(o.status)
+                ].join(',') + '\n';
             });
             downloadBlob(csv, 'VJ_3D_WORKS_Invoices.csv', 'text/csv');
             showToast('CSV Downloaded!');
@@ -2268,7 +2327,7 @@ tbody td{padding:10px 12px;color:#333}
             orderToDeleteId = id;
             const desc = document.getElementById('deleteModalDesc');
             if (desc) {
-                desc.innerHTML = `Are you sure you want to delete invoice <strong>${order.billNo || '—'}</strong> for <strong>${order.customer || 'Customer'}</strong>?<br><span style="color:#e11d48;font-size:0.84rem;font-weight:700;">Total: ₹${fmt(order.total)}</span><br><span style="font-size:0.75rem;color:var(--text-muted);margin-top:4px;display:inline-block;">(This cancelled order will be removed permanently)</span>`;
+                desc.innerHTML = `Are you sure you want to delete invoice <strong>${escapeHTML(order.billNo) || '—'}</strong> for <strong>${escapeHTML(order.customer) || 'Customer'}</strong>?<br><span style="color:#e11d48;font-size:0.84rem;font-weight:700;">Total: ₹${fmt(order.total)}</span><br><span style="font-size:0.75rem;color:var(--text-muted);margin-top:4px;display:inline-block;">(This cancelled order will be removed permanently)</span>`;
             }
             const modal = document.getElementById('deleteConfirmModal');
             if (modal) modal.style.display = 'flex';
@@ -2319,6 +2378,7 @@ tbody td{padding:10px 12px;color:#333}
 
             const qrImg = document.getElementById('modalQrCodeImg');
             if (qrImg) {
+                qrImg.style.display = 'block';
                 qrImg.src = 'https://api.qrserver.com/v1/create-qr-code/?size=90x90&data=' + encodeURIComponent(ipUrl);
             }
 

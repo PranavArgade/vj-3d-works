@@ -472,7 +472,7 @@
                     Standalone Android package. Installs directly on any Android smartphone or tablet. Functions 100% offline with zero special permissions.
                 </p>
 
-                <a href="/VJ-3D-WORKS.apk" class="btn-download btn-android" download="VJ-3D-WORKS.apk">
+                <a href="./VJ-3D-WORKS.apk" class="btn-download btn-android" download="VJ-3D-WORKS.apk">
                     ⬇️ Download Android APK (5.3 MB)
                 </a>
 
@@ -572,22 +572,23 @@
 
         // 2. Setup Current Network URL
         function setupUrls() {
-            const currentOrigin = window.location.origin;
+            const currentOrigin = (window.location.origin && window.location.origin !== 'null')
+                ? (window.location.origin + '/')
+                : 'http://192.168.1.10:8080/';
             const urlDisplay = document.getElementById('networkUrlText');
             if (urlDisplay) {
-                urlDisplay.textContent = currentOrigin + '/';
+                urlDisplay.textContent = currentOrigin;
             }
 
-            // Render pure JS SVG QR Code for currentOrigin
-            renderQrCode(currentOrigin + '/');
+            // Render QR Code for currentOrigin
+            renderQrCode(currentOrigin);
         }
 
-        // 3. Simple inline SVG QR-Code rendering (Offline, zero dependency)
+        // 3. QR-Code rendering with safe offline fallback
         function renderQrCode(url) {
             const container = document.getElementById('qrContainer');
             if (!container) return;
-            
-            // Clean dynamic SVG QR image using standard offline Google chart fallback or lightweight SVG matrix
+
             const encoded = encodeURIComponent(url);
             const img = new Image();
             img.src = 'https://api.qrserver.com/v1/create-qr-code/?size=140x140&data=' + encoded;
@@ -596,14 +597,24 @@
             img.height = 140;
             img.style.borderRadius = '8px';
 
-            // If offline, provide clear fallback
+            // If offline, provide safe DOM fallback (no raw innerHTML injection)
             img.onerror = function() {
-                container.innerHTML = `
-                    <div style="width:140px;height:140px;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#0f172a;text-align:center;padding:8px;">
-                        <span style="font-size:28px;">📱</span>
-                        <span style="font-size:10px;font-weight:700;margin-top:4px;">Open in Safari:</span>
-                        <span style="font-size:9px;color:#2563eb;font-weight:700;word-break:break-all;">${url}</span>
-                    </div>`;
+                const box = document.createElement('div');
+                box.style.cssText = 'width:140px;height:140px;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#0f172a;text-align:center;padding:8px;';
+                const icon = document.createElement('span');
+                icon.style.fontSize = '28px';
+                icon.textContent = '📱';
+                const label = document.createElement('span');
+                label.style.cssText = 'font-size:10px;font-weight:700;margin-top:4px;';
+                label.textContent = 'Open in Safari:';
+                const linkText = document.createElement('span');
+                linkText.style.cssText = 'font-size:9px;color:#2563eb;font-weight:700;word-break:break-all;';
+                linkText.textContent = url;
+                box.appendChild(icon);
+                box.appendChild(label);
+                box.appendChild(linkText);
+                container.innerHTML = '';
+                container.appendChild(box);
             };
 
             container.innerHTML = '';
