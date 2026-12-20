@@ -1,4 +1,4 @@
-const CACHE_NAME = 'vj3d-works-v7';
+const CACHE_NAME = 'vj3d-works-v8';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',

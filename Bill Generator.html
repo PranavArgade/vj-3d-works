@@ -1312,7 +1312,7 @@
         ========================================================= */
         
 
-        const STORAGE_KEY = 'vj3d_invoices_v2';
+        const STORAGE_KEY = 'vj3d_invoices_v3';
         
         const LOGO_STORAGE_KEY = 'vj3d_logo_v2';
         const COMPANY_STORAGE_KEY = 'vj3d_company_v2';
@@ -2124,6 +2124,7 @@ tbody td{padding:10px 12px;color:#333}
         /* ---------- STORAGE & RENDERING ---------- */
         function loadOrders() {
             try {
+                localStorage.removeItem('vj3d_invoices_v2');
                 const raw = localStorage.getItem(STORAGE_KEY);
                 ordersCache = raw ? JSON.parse(raw) : [];
             } catch (e) {
